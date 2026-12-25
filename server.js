@@ -1,5 +1,9 @@
 
+require("dotenv").config();
+
 const express = require("express");
+const connectDB = require("./db");
+const User = require("./models/User");
 
 const app = express();
 
@@ -9,30 +13,57 @@ app.use(express.json());
 app.get("/api/health", (req, res) => {
   res.json({
     success: true,
-    message: "My Node.js API is running! 123"
+    message: "API is running"
   });
 });
 
-// Hello API
-app.get("/api/hello", (req, res) => {
-  res.json({
-    success: true,
-    message: "Hello from my first deployed API!"
-  });
+// Create user
+app.post("/api/users", async (req, res) => {
+  try {
+    const user = await User.create(req.body);
+
+    res.status(201).json({
+      success: true,
+      data: user
+    });
+  } catch (error) {
+    res.status(400).json({
+      success: false,
+      message: error.message
+    });
+  }
 });
 
-// POST API
-app.post("/api/user", (req, res) => {
-  const { name } = req.body;
+// Get all users
+app.get("/api/users", async (req, res) => {
+  try {
+    const users = await User.find();
 
-  res.json({
-    success: true,
-    message: `Hello ${name}!`
-  });
+    res.json({
+      success: true,
+      data: users,
+      message:"art-test"
+    });
+  } catch (error) {
+    res.status(500).json({
+      success: false,
+      message: error.message
+    });
+  }
 });
 
+// Start server only after database connection
 const PORT = process.env.PORT || 3000;
 
-app.listen(PORT, "0.0.0.0", () => {
-  console.log(`Server running on port ${PORT}`);
+async function startServer() {
+  await connectDB();
+
+  app.listen(PORT, "0.0.0.0", () => {
+    console.log(`Server running on port ${PORT}`);
+  });
+}
+
+startServer().catch((error) => {
+  console.error("Application startup failed:", error);
+  process.exit(1);
 });
